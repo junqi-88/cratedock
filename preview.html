@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>CrateDock 界面预览</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root { --bg:#0f1115; --panel:#161920; --card:#1c2028; --border:#2a2f3a; --fg:#e6e9ef; --muted:#8b93a3; --accent:#e07b39; --blue:#4a9eff; --teal:#2dd4bf; --purple:#a78bfa; --amber:#fbbf24; --green:#4ade80; }
+  body { font-family:"Segoe UI","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--fg); font-size:13px; height:100vh; overflow:hidden; }
+  .app { display:flex; flex-direction:column; height:100vh; max-width:1000px; margin:0 auto; border-left:1px solid var(--border); border-right:1px solid var(--border); }
+  header { height:56px; display:flex; align-items:center; justify-content:space-between; padding:0 20px; border-bottom:1px solid var(--border); background:var(--panel); flex-shrink:0; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .mark { width:28px; height:28px; border-radius:8px; background:var(--accent); display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; }
+  .brand h1 { font-size:15px; font-weight:600; }
+  .brand span { font-size:11px; color:var(--muted); }
+  .mode { display:flex; gap:4px; background:var(--bg); border-radius:8px; padding:3px; }
+  .mode button { border:none; background:transparent; color:var(--muted); padding:6px 14px; border-radius:6px; cursor:pointer; font-size:12px; }
+  .mode button.on { background:var(--card); color:var(--fg); }
+  .main { display:flex; flex:1; min-height:0; }
+  .side { width:150px; border-right:1px solid var(--border); padding:14px 10px; flex-shrink:0; background:var(--panel); }
+  .side button { display:block; width:100%; text-align:left; border:none; background:transparent; color:var(--muted); padding:9px 12px; border-radius:8px; cursor:pointer; font-size:13px; margin-bottom:3px; }
+  .side button.on { background:var(--card); color:var(--fg); }
+  .content { flex:1; padding:20px; overflow-y:auto; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .card-top { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .ico { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex-shrink:0; }
+  .blue{background:rgba(74,158,255,.15);color:var(--blue)} .teal{background:rgba(45,212,191,.15);color:var(--teal)}
+  .purple{background:rgba(167,139,250,.15);color:var(--purple)} .amber{background:rgba(251,191,36,.15);color:var(--amber)}
+  .green{background:rgba(74,222,128,.15);color:var(--green)}
+  .name { font-size:14px; font-weight:600; }
+  .meta { font-size:11px; color:var(--muted); margin-top:3px; }
+  .ver-select { width:100%; background:var(--bg); color:var(--fg); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:12px; margin-bottom:10px; cursor:pointer; }
+  .bar-wrap { height:5px; background:var(--bg); border-radius:4px; overflow:hidden; margin-bottom:10px; display:none; }
+  .bar { height:100%; background:var(--accent); width:0%; transition:width .15s; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .status { font-size:11px; color:var(--muted); }
+  .btn { background:var(--accent); color:#fff; border:none; padding:7px 16px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; white-space:nowrap; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .notes { font-size:10px; color:var(--muted); margin-top:8px; line-height:1.5; }
+  footer { height:34px; display:flex; align-items:center; justify-content:space-between; padding:0 20px; border-top:1px solid var(--border); background:var(--panel); color:var(--muted); font-size:11px; flex-shrink:0; }
+  .dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--green); margin-right:6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><div class="mark">箱</div><div><h1>CrateDock</h1><span>工具坞 · v0.1.0</span></div></div>
+    <div class="mode"><button class="on" data-mode="online">在线下载</button><button data-mode="offline">离线仓库</button></div>
+  </header>
+  <div class="main">
+    <div class="side" id="side"></div>
+    <div class="content"><div class="grid" id="grid"></div></div>
+  </div>
+  <footer><span><span class="dot"></span>就绪</span><span id="vault">离线仓库：~/.cratedock/vault/</span></footer>
+</div>
+<script>
+const apps = [
+  {id:"vmware",name:"VMware Workstation",category:"虚拟机",icon:"VM",color:"blue",description:"桌面虚拟化，17 末版与最新版可选",
+   versions:[{label:"17.6.4（17 系列末版）",notes:"第三方 GitHub Release，免登录。官方需 Broadcom 账号。"},{label:"26H1（最新版）",selected:true,notes:"第三方 GitHub Release，免登录。自 2024-11 起个人/商用免费。"}]},
+  {id:"xshell",name:"Xshell",category:"终端",icon:"XS",color:"teal",description:"SSH 终端，家庭/教育免费版",
+   versions:[{label:"8 免费版（家庭/教育）",selected:true,notes:"NetSarang 官方免费版直链，仅限非商业用途。"}]},
+  {id:"winscp",name:"WinSCP",category:"文件传输",icon:"WS",color:"purple",description:"SFTP/FTP 客户端，官方最新版",
+   versions:[{label:"6.7.1（最新版）",selected:true,notes:"官方直链，国内可能超时，可切 SourceForge 镜像。"},{label:"6.7.1（SourceForge 镜像）",notes:"官方镜像，国内访问通常更稳。"}]},
+  {id:"navicat",name:"Navicat Premium Lite",category:"数据库",icon:"NV",color:"amber",description:"数据库管理，官方免费版",
+   versions:[{label:"18 Lite（官方免费版）",selected:true,notes:"官方免费版，每机构限 5 用户。"},{label:"17 Lite（官方免费版）",notes:"官方免费版旧版。"}]},
+  {id:"notepadpp",name:"Notepad++",category:"编辑器",icon:"NP",color:"green",description:"代码编辑器，指定版本 8.3.3",
+   versions:[{label:"8.3.3（x64）",selected:true,notes:"官方 GitHub Release，SHA-256 已核实。"}]}
+];
+let filter = "全部软件";
+function renderSide(){
+  const cats=["全部软件",...new Set(apps.map(a=>a.category))];
+  document.getElementById("side").innerHTML=cats.map(c=>`<button class="${c===filter?'on':''}" data-cat="${c}">${c}</button>`).join("");
+  document.querySelectorAll("#side button").forEach(b=>b.onclick=()=>{filter=b.dataset.cat;renderSide();renderGrid()});
+}
+function renderGrid(){
+  const list=apps.filter(a=>filter==="全部软件"||a.category===filter);
+  document.getElementById("grid").innerHTML=list.map(a=>{
+    const opts=a.versions.map(v=>`<option ${v.selected?'selected':''}>${v.label}</option>`).join("");
+    const first=a.versions.find(v=>v.selected)||a.versions[0];
+    return `<div class="card"><div class="card-top"><div class="ico ${a.color}">${a.icon}</div><div><div class="name">${a.name}</div><div class="meta">${a.description}</div></div></div>
+      <select class="ver-select">${opts}</select>
+      <div class="bar-wrap" id="bar-${a.id}"><div class="bar" id="fill-${a.id}"></div></div>
+      <div class="row"><span class="status" id="status-${a.id}">未安装</span><button class="btn" id="btn-${a.id}">一键安装</button></div>
+      <div class="notes">${first.notes}</div></div>`;
+  }).join("");
+  document.querySelectorAll(".btn").forEach((b,i)=>b.onclick=()=>doInstall(list[i]));
+}
+function doInstall(app){
+  const btn=document.getElementById(`btn-${app.id}`),status=document.getElementById(`status-${app.id}`);
+  const wrap=document.getElementById(`bar-${app.id}`),fill=document.getElementById(`fill-${app.id}`);
+  btn.disabled=true;wrap.style.display="block";fill.style.width="0%";
+  let p=0;status.textContent="连接中…";
+  const t=setInterval(()=>{
+    p+=Math.floor(Math.random()*12)+4;if(p>100)p=100;
+    fill.style.width=p+"%";status.textContent=`下载 ${p}%`;
+    if(p>=100){clearInterval(t);status.textContent="安装中…";setTimeout(()=>{status.textContent="已安装";btn.textContent="重新安装";btn.disabled=false},700)}
+  },180);
+}
+document.querySelectorAll(".mode button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".mode button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+  document.getElementById("vault").textContent=b.dataset.mode==="online"?"在线下载 · 从 manifest 源拉取":"离线仓库 · 仅安装已缓存包";
+});
+renderSide();renderGrid();
+</script>
+</body>
+</html>
