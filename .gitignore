@@ -6,3 +6,6 @@ Cargo.lock
 .vault/
 dist/*.exe
 dist/*.dll
+dist2/*.exe
+*.log
+*.bmp

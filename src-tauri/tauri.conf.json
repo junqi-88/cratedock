@@ -7,6 +7,7 @@
     "frontendDist": "../ui"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "title": "CrateDock - 工具坞",
@@ -24,6 +25,6 @@
   "bundle": {
     "active": true,
     "targets": ["msi", "nsis"],
-    "icon": []
+    "icon": ["icons/icon.ico", "icons/icon_128.png", "icons/icon_256.png"]
   }
 }

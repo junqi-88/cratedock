@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrateDock</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --bg:#0f1115; --panel:#161920; --card:#1c2028; --border:#2a2f3a;
+    --fg:#e6e9ef; --muted:#8b93a3; --accent:#e07b39;
+    --blue:#4a9eff; --teal:#2dd4bf; --purple:#a78bfa; --amber:#fbbf24; --green:#4ade80;
+  }
+  body { font-family:"Segoe UI","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--fg); font-size:13px; height:100vh; overflow:hidden; }
+  .app { display:flex; flex-direction:column; height:100vh; }
+  header { height:56px; display:flex; align-items:center; justify-content:space-between; padding:0 20px; border-bottom:1px solid var(--border); background:var(--panel); flex-shrink:0; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .mark { width:28px; height:28px; border-radius:8px; background:var(--accent); display:flex; align-items:center; justify-content:center; font-weight:600; color:#fff; }
+  .brand h1 { font-size:15px; font-weight:600; }
+  .brand span { font-size:11px; color:var(--muted); }
+  body { font-family:"Segoe UI","Microsoft YaHei",sans-serif; }
+  .mode { display:flex; gap:4px; background:var(--bg); border-radius:8px; padding:3px; }
+  .mode button { border:none; background:transparent; color:var(--muted); padding:6px 14px; border-radius:6px; cursor:pointer; font-size:12px; }
+  .mode button.on { background:var(--card); color:var(--fg); }
+  .main { display:flex; flex:1; min-height:0; }
+  .side { width:150px; border-right:1px solid var(--border); padding:14px 10px; flex-shrink:0; background:var(--panel); }
+  .side button { display:block; width:100%; text-align:left; border:none; background:transparent; color:var(--muted); padding:9px 12px; border-radius:8px; cursor:pointer; font-size:13px; margin-bottom:3px; }
+  .side button.on { background:var(--card); color:var(--fg); }
+  .content { flex:1; padding:20px; overflow-y:auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .card-top { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .ico { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:13px; flex-shrink:0; }
+  .blue{background:rgba(74,158,255,.15);color:var(--blue)} .teal{background:rgba(45,212,191,.15);color:var(--teal)}
+  .purple{background:rgba(167,139,250,.15);color:var(--purple)} .amber{background:rgba(251,191,36,.15);color:var(--amber)}
+  .green{background:rgba(74,222,128,.15);color:var(--green)}
+  .name { font-size:14px; font-weight:600; }
+  .meta { font-size:11px; color:var(--muted); margin-top:3px; }
+  .ver-select { width:100%; background:var(--bg); color:var(--fg); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:12px; margin-bottom:10px; cursor:pointer; }
+  .bar-wrap { height:4px; background:var(--bg); border-radius:4px; overflow:hidden; margin-bottom:10px; display:none; }
+  .bar { height:100%; background:var(--accent); width:0%; transition:width .2s; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .status { font-size:11px; color:var(--muted); }
+  .btn { background:var(--accent); color:#fff; border:none; padding:7px 16px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:500; white-space:nowrap; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .notes { font-size:10px; color:var(--muted); margin-top:8px; line-height:1.5; }
+  footer { height:34px; display:flex; align-items:center; justify-content:space-between; padding:0 20px; border-top:1px solid var(--border); background:var(--panel); color:var(--muted); font-size:11px; flex-shrink:0; }
+  .dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--green); margin-right:6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="mark">箱</div>
+      <div><h1>CrateDock</h1><span>工具坞 · v0.1.0</span></div>
+    </div>
+    <div class="mode">
+      <button class="on" data-mode="online">在线下载</button>
+      <button data-mode="offline">离线仓库</button>
+    </div>
+  </header>
+  <div class="main">
+    <div class="side" id="side"></div>
+    <div class="content"><div class="grid" id="grid"></div></div>
+  </div>
+  <footer>
+    <span><span class="dot"></span>就绪</span>
+    <span id="vault">离线仓库：~/.cratedock/vault/</span>
+  </footer>
+</div>
+<script>
+let apps = [], filter = "全部软件", mode = "online";
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const text = await r.text();
+  try { return JSON.parse(text); } catch { return text; }
+}
+
+function renderSide() {
+  const cats = ["全部软件", ...new Set(apps.map(a => a.category))];
+  document.getElementById("side").innerHTML = cats.map(c =>
+    `<button class="${c===filter?'on':''}" data-cat="${c}">${c}</button>`).join("");
+  document.querySelectorAll("#side button").forEach(b => b.onclick = () => {
+    filter = b.dataset.cat; renderSide(); renderGrid();
+  });
+}
+
+function renderGrid() {
+  const list = apps.filter(a => filter === "全部软件" || a.category === filter);
+  document.getElementById("grid").innerHTML = list.map(a => {
+    const opts = a.version.map(v => `<option value="${v.label}" ${v.latest?'selected':''}>${v.label}</option>`).join("");
+    return `<div class="card" data-id="${a.id}">
+      <div class="card-top">
+        <div class="ico ${a.color}">${a.icon}</div>
+        <div><div class="name">${a.name}</div><div class="meta">${a.description}</div></div>
+      </div>
+      <select class="ver-select" data-id="${a.id}">${opts}</select>
+      <div class="bar-wrap" id="bar-${a.id}"><div class="bar" id="fill-${a.id}"></div></div>
+      <div class="row"><span class="status" id="status-${a.id}">未安装</span>
+        <button class="btn" id="btn-${a.id}" data-id="${a.id}">一键安装</button></div>
+      <div class="notes">${a.version.find(v=>v.latest)?.notes||""}</div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".btn").forEach(b => b.onclick = () => doInstall(b.dataset.id));
+}
+
+async function doInstall(id) {
+  const label = document.querySelector(`.ver-select[data-id="${id}"]`).value;
+  const btn = document.getElementById(`btn-${id}`);
+  const status = document.getElementById(`status-${id}`);
+  const barWrap = document.getElementById(`bar-${id}`);
+  const fill = document.getElementById(`fill-${id}`);
+  btn.disabled = true; barWrap.style.display = "block"; fill.style.width = "0%";
+  status.textContent = "准备中…";
+  try {
+    await api("/api/install", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({appId: id, versionLabel: label})
+    });
+    // 轮询进度
+    const timer = setInterval(async () => {
+      const map = await api("/api/progress");
+      const p = map[id];
+      if (p) {
+        if (p.stage === "ERROR") {
+          status.textContent = "失败"; fill.style.width = "0%";
+          clearInterval(timer); btn.disabled = false;
+          alert("安装失败: " + p.pct);
+          return;
+        }
+        if (p.stage.startsWith("ERROR")) {
+          status.textContent = "失败"; clearInterval(timer); btn.disabled = false;
+          alert("安装失败: " + p.stage); return;
+        }
+        fill.style.width = p.pct + "%";
+        if (p.stage === "downloading") status.textContent = `下载 ${p.pct}%`;
+        if (p.stage === "installing") status.textContent = "安装中…";
+        if (p.pct >= 100 && p.stage === "installing") {
+          status.textContent = "安装中…";
+        }
+        if (p.pct >= 100 && p.stage === "done") {
+          status.textContent = "已安装"; btn.textContent = "重新安装";
+          clearInterval(timer); btn.disabled = false;
+        }
+      }
+    }, 500);
+    // 安装结束检测（status 文本由后端进度驱动，这里用超时兜底）
+    setTimeout(() => {
+      clearInterval(timer);
+      const st = document.getElementById(`status-${id}`);
+      if (st && st.textContent.indexOf("失败") < 0 && st.textContent.indexOf("已安装") < 0) {
+        st.textContent = "已完成";
+      }
+      btn.disabled = false;
+    }, 120000);
+  } catch (e) {
+    status.textContent = "失败"; btn.disabled = false;
+    alert("安装失败: " + e);
+  }
+}
+
+document.querySelectorAll(".mode button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".mode button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); mode = b.dataset.mode;
+  document.getElementById("vault").textContent = mode === "online"
+    ? "在线下载 · 从 manifest 源拉取" : "离线仓库 · 仅安装已缓存包";
+});
+
+(async () => {
+  try {
+    apps = await api("/api/apps");
+    const v = await api("/api/vault");
+    document.getElementById("vault").textContent = "离线仓库：" + v;
+    renderSide(); renderGrid();
+  } catch (e) {
+    document.getElementById("grid").innerHTML = `<div style="color:#e07b39">加载清单失败: ${e}</div>`;
+  }
+})();
+</script>
+</body>
+</html>

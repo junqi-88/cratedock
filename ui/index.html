@@ -70,9 +70,13 @@
   </footer>
 </div>
 <script>
-const { invoke } = window.__TAURI__.core;
-const { listen } = window.__TAURI__.event;
 let apps = [], filter = "全部软件", mode = "online";
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const text = await r.text();
+  try { return JSON.parse(text); } catch { return text; }
+}
 
 function renderSide() {
   const cats = ["全部软件", ...new Set(apps.map(a => a.category))];
@@ -111,26 +115,52 @@ async function doInstall(id) {
   btn.disabled = true; barWrap.style.display = "block"; fill.style.width = "0%";
   status.textContent = "准备中…";
   try {
-    const msg = await invoke("download_and_install", { appId: id, versionLabel: label });
-    status.textContent = "已安装"; fill.style.width = "100%";
-    btn.textContent = "重新安装";
-    console.log(msg);
+    await api("/api/install", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({appId: id, versionLabel: label})
+    });
+    // 轮询进度
+    const timer = setInterval(async () => {
+      const map = await api("/api/progress");
+      const p = map[id];
+      if (p) {
+        if (p.stage === "ERROR") {
+          status.textContent = "失败"; fill.style.width = "0%";
+          clearInterval(timer); btn.disabled = false;
+          alert("安装失败: " + p.pct);
+          return;
+        }
+        if (p.stage.startsWith("ERROR")) {
+          status.textContent = "失败"; clearInterval(timer); btn.disabled = false;
+          alert("安装失败: " + p.stage); return;
+        }
+        fill.style.width = p.pct + "%";
+        if (p.stage === "downloading") status.textContent = `下载 ${p.pct}%`;
+        if (p.stage === "installing") status.textContent = "安装中…";
+        if (p.pct >= 100 && p.stage === "installing") {
+          status.textContent = "安装中…";
+        }
+        if (p.pct >= 100 && p.stage === "done") {
+          status.textContent = "已安装"; btn.textContent = "重新安装";
+          clearInterval(timer); btn.disabled = false;
+        }
+      }
+    }, 500);
+    // 安装结束检测（status 文本由后端进度驱动，这里用超时兜底）
+    setTimeout(() => {
+      clearInterval(timer);
+      const st = document.getElementById(`status-${id}`);
+      if (st && st.textContent.indexOf("失败") < 0 && st.textContent.indexOf("已安装") < 0) {
+        st.textContent = "已完成";
+      }
+      btn.disabled = false;
+    }, 120000);
   } catch (e) {
-    status.textContent = "失败";
+    status.textContent = "失败"; btn.disabled = false;
     alert("安装失败: " + e);
-  } finally {
-    btn.disabled = false;
   }
 }
-
-listen("progress", (event) => {
-  const p = event.payload;
-  const fill = document.getElementById(`fill-${p.app}`);
-  const status = document.getElementById(`status-${p.app}`);
-  if (fill) fill.style.width = p.pct + "%";
-  if (status && p.stage === "downloading") status.textContent = `下载 ${p.pct}%`;
-  if (status && p.stage === "installing") status.textContent = "安装中…";
-});
 
 document.querySelectorAll(".mode button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".mode button").forEach(x => x.classList.remove("on"));
@@ -141,8 +171,8 @@ document.querySelectorAll(".mode button").forEach(b => b.onclick = () => {
 
 (async () => {
   try {
-    apps = await invoke("list_apps");
-    const v = await invoke("vault_dir");
+    apps = await api("/api/apps");
+    const v = await api("/api/vault");
     document.getElementById("vault").textContent = "离线仓库：" + v;
     renderSide(); renderGrid();
   } catch (e) {
