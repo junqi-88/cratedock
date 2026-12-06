@@ -627,6 +627,7 @@ impl eframe::App for CrateDockApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.drain_messages();
 
+        let screen_w = ctx.screen_rect().width();
         let total_count = self.apps.len();
         let cached_count = self.cached_count();
         let done_count = self.done_count();
@@ -706,6 +707,12 @@ impl eframe::App for CrateDockApp {
                                 .size(11.0)
                                 .color(c(MUTED)),
                         );
+                        ui.add_space(2.0);
+                        ui.label(
+                            RichText::new("v0.6")
+                                .size(9.5)
+                                .color(mix(c(ACCENT), c(PANEL), 0.25)),
+                        );
                     });
 
                     let spacer = (ui.available_width() - 480.0).max(12.0);
@@ -763,7 +770,7 @@ impl eframe::App for CrateDockApp {
                     ("安装完成", done_count.to_string(), c(ACCENT2)),
                 ];
                 let gap = 12.0;
-                let w = (ui.available_width() - gap * 2.0) / 3.0;
+                let w = (screen_w - gap * 2.0) / 3.0;
                 for (i, (label, value, color)) in metrics.iter().enumerate() {
                     if i > 0 {
                         ui.add_space(gap);
@@ -777,30 +784,36 @@ impl eframe::App for CrateDockApp {
                         Rounding::same(12.0),
                         Stroke::new(1.0_f32, c(BORDER)),
                     );
-                    ui.allocate_new_ui(
-                        egui::UiBuilder::new()
-                            .max_rect(rect.shrink2(Vec2::new(18.0, 11.0))),
-                        |ui| {
-                            ui.horizontal(|ui| {
-                                ui.label(
-                                    RichText::new(value.as_str())
-                                        .size(20.0)
-                                        .strong()
-                                        .color(*color),
-                                );
-                                ui.add_space(10.0);
-                                ui.vertical(|ui| {
-                                    ui.add_space(5.0);
-                                    ui.label(RichText::new(*label).size(11.5).color(c(MUTED)));
-                                });
-                            });
-                        },
+                    ui.painter().rect_filled(
+                        egui::Rect::from_min_size(
+                            rect.left_top() + Vec2::new(0.0, 10.0),
+                            Vec2::new(3.0, rect.height() - 20.0),
+                        ),
+                        Rounding::same(2.0),
+                        *color,
+                    );
+                    // 用绘制接口直接写文字，避免 allocate_new_ui 影响父布局游标
+                    let cy = rect.center().y;
+                    ui.painter().text(
+                        egui::pos2(rect.left() + 18.0, cy),
+                        Align2::LEFT_CENTER,
+                        value.as_str(),
+                        FontId::proportional(20.0),
+                        *color,
+                    );
+                    ui.painter().text(
+                        egui::pos2(rect.left() + 62.0, cy),
+                        Align2::LEFT_CENTER,
+                        *label,
+                        FontId::proportional(11.5),
+                        c(MUTED),
                     );
                 }
             });
             ui.add_space(8.0);
 
             // ---- 主体：侧栏 + 双列卡片 ----
+            let vault = self.vault.clone();
             ui.horizontal_top(|ui| {
                 Frame::none()
                     .fill(c(PANEL))
@@ -823,7 +836,7 @@ impl eframe::App for CrateDockApp {
                                 } else {
                                     self.apps.iter().filter(|a| &a.category == cat).count()
                                 };
-                                let label = format!("    {}   {}", cat, count);
+                                let label = format!("      {}   {}", cat, count);
                                 let btn = Button::new(
                                     RichText::new(label)
                                         .size(12.5)
@@ -857,11 +870,40 @@ impl eframe::App for CrateDockApp {
                             ui.add_space(12.0);
                             ui.separator();
                             ui.add_space(10.0);
-                            ui.label(
-                                RichText::new("下载文件保存在\n用户目录 .cratedock/vault")
-                                    .size(10.0)
-                                    .color(c(MUTED)),
-                            );
+                            Frame::none()
+                                .fill(mix(c(ACCENT), c(PANEL), 0.90))
+                                .rounding(Rounding::same(10.0))
+                                .inner_margin(Margin::symmetric(10.0, 9.0))
+                                .show(ui, |ui| {
+                                    ui.vertical(|ui| {
+                                        ui.label(
+                                            RichText::new("离线仓库")
+                                                .size(11.0)
+                                                .strong()
+                                                .color(c(FG)),
+                                        );
+                                        ui.add_space(4.0);
+                                        ui.label(
+                                            RichText::new("安装包缓存目录\n.cratedock/vault")
+                                                .size(9.5)
+                                                .color(c(MUTED)),
+                                        );
+                                        ui.add_space(8.0);
+                                        let open = Button::new(
+                                            RichText::new("打开文件夹")
+                                                .size(10.5)
+                                                .color(c(FG)),
+                                        )
+                                        .fill(mix(c(ACCENT), c(PANEL), 0.62))
+                                        .rounding(Rounding::same(7.0))
+                                        .min_size(Vec2::new(152.0, 26.0));
+                                        if ui.add(open).clicked() {
+                                            let _ = std::process::Command::new("explorer")
+                                                .arg(&vault)
+                                                .spawn();
+                                        }
+                                    });
+                                });
                         });
                     });
 
@@ -908,6 +950,7 @@ impl eframe::App for CrateDockApp {
                             let mid = (list.len() + 1) / 2;
                             let (left, right) = list.split_at(mid);
 
+                            ui.set_width(ui.available_width() - 6.0);
                             ui.columns(2, |columns| {
                                 for (col, items) in [(0usize, left), (1usize, right)] {
                                     columns[col].vertical(|ui| {
@@ -925,7 +968,7 @@ impl eframe::App for CrateDockApp {
                                             let offline = self.offline;
                                             let cached = self.is_cached(app, sel);
 
-                                            Frame::none()
+                                            let card = Frame::none()
                                                 .fill(c(CARD))
                                                 .stroke(Stroke::new(1.0_f32, c(BORDER)))
                                                 .shadow(card_shadow())
@@ -937,11 +980,93 @@ impl eframe::App for CrateDockApp {
                                                         pending = Some((app.id.clone(), sel));
                                                     }
                                                 });
+                                            // 悬停时只描边高亮，避免覆盖内容
+                                            if ui.rect_contains_pointer(card.response.rect) {
+                                                ui.painter().rect_stroke(
+                                                    card.response.rect,
+                                                    Rounding::same(14.0),
+                                                    Stroke::new(1.5_f32, c(ACCENT)),
+                                                );
+                                            }
 
                                             if sel != old_sel {
                                                 self.selections.insert(app.id.clone(), sel);
                                             }
                                             ui.add_space(10.0);
+                                        }
+
+                                        // 右列信息卡：填充空白并提供快捷入口
+                                        if col == 1 {
+                                            ui.add_space(2.0);
+                                            Frame::none()
+                                                .fill(mix(c(ACCENT), c(CARD), 0.93))
+                                                .stroke(Stroke::new(
+                                                    1.0_f32,
+                                                    mix(c(ACCENT), c(BORDER), 0.4),
+                                                ))
+                                                .rounding(Rounding::same(14.0))
+                                                .inner_margin(Margin::same(16.0))
+                                                .show(ui, |ui| {
+                                                    ui.vertical(|ui| {
+                                                        ui.set_width(ui.available_width());
+                                                        ui.label(
+                                                            RichText::new("快速上手")
+                                                                .size(14.0)
+                                                                .strong()
+                                                                .color(c(FG)),
+                                                        );
+                                                        ui.add_space(10.0);
+                                                        for (n, text) in [
+                                                            ("1", "选择软件与版本"),
+                                                            ("2", "一键安装，自动下载并校验"),
+                                                            ("3", "离线仓库中可重复安装"),
+                                                        ] {
+                                                            ui.horizontal(|ui| {
+                                                                let (bubble, _) = ui
+                                                                    .allocate_exact_size(
+                                                                        Vec2::splat(20.0),
+                                                                        egui::Sense::hover(),
+                                                                    );
+                                                                ui.painter().circle_filled(
+                                                                    bubble.center(),
+                                                                    10.0,
+                                                                    mix(c(ACCENT), c(CARD), 0.55),
+                                                                );
+                                                                ui.painter().text(
+                                                                    bubble.center(),
+                                                                    Align2::CENTER_CENTER,
+                                                                    n,
+                                                                    FontId::proportional(11.0),
+                                                                    c(FG),
+                                                                );
+                                                                ui.add_space(8.0);
+                                                                ui.label(
+                                                                    RichText::new(text)
+                                                                        .size(11.5)
+                                                                        .color(c(MUTED)),
+                                                                );
+                                                            });
+                                                            ui.add_space(7.0);
+                                                        }
+                                                        ui.add_space(4.0);
+                                                        let open = Button::new(
+                                                            RichText::new("打开离线仓库")
+                                                                .size(11.5)
+                                                                .strong()
+                                                                .color(Color32::WHITE),
+                                                        )
+                                                        .fill(c(ACCENT))
+                                                        .rounding(Rounding::same(8.0))
+                                                        .min_size(Vec2::new(126.0, 30.0));
+                                                        if ui.add(open).clicked() {
+                                                            let _ = std::process::Command::new(
+                                                                "explorer",
+                                                            )
+                                                            .arg(&vault)
+                                                            .spawn();
+                                                        }
+                                                    });
+                                                });
                                         }
                                     });
                                 }
