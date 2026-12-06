@@ -67,35 +67,41 @@ fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     Color32::from_rgb(ch(a.r(), b.r()), ch(a.g(), b.g()), ch(a.b(), b.b()))
 }
 
-const BG: u32 = 0x0a0e18;
-const PANEL: u32 = 0x141b2c;
-const CARD: u32 = 0x1b2436;
-const BORDER: u32 = 0x36415a;
-const FG: u32 = 0xf4f7ff;
-const MUTED: u32 = 0xaab6cc;
-const ACCENT: u32 = 0x7c9cff;
-const ACCENT2: u32 = 0xa17cff;
-const GREEN: u32 = 0x4ade80;
-const RED: u32 = 0xf87171;
+// 宝塔面板风格：左侧深色菜单栏 + 右侧浅色内容区 + 宝塔绿主色
+const BG: u32 = 0xf2f5f9;
+const PANEL: u32 = 0xffffff;
+const CARD: u32 = 0xffffff;
+const BORDER: u32 = 0xe2e8f0;
+const FG: u32 = 0x2c3542;
+const MUTED: u32 = 0x7c8798;
+const ACCENT: u32 = 0x20a53a;
+const ACCENT2: u32 = 0x1e9fff;
+const GREEN: u32 = 0x20a53a;
+const RED: u32 = 0xf56c6c;
+// 深色侧栏专用
+const SIDEBAR: u32 = 0x1f2633;
+const SIDEBAR_CARD: u32 = 0x2b3444;
+const ON_DARK: u32 = 0xf4f7ff;
+const ON_DARK_MUTED: u32 = 0xa8b3c5;
 
 fn category_color(cat: &str) -> u32 {
     match cat {
-        "虚拟机" => 0x4a9eff,
-        "终端" => 0x2dd4bf,
-        "文件传输" => 0xa78bfa,
-        "数据库" => 0xfbbf24,
-        "编辑器" => 0x4ade80,
+        "虚拟机" => 0x409eff,
+        "终端" => 0x17a2b8,
+        "文件传输" => 0x9b7bff,
+        "数据库" => 0xe6a23c,
+        "编辑器" => 0x20a53a,
         _ => ACCENT,
     }
 }
 
 fn app_color(name: &str) -> u32 {
     match name {
-        "blue" => 0x4a9eff,
-        "teal" => 0x2dd4bf,
-        "purple" => 0xa78bfa,
-        "amber" => 0xfbbf24,
-        "green" => 0x4ade80,
+        "blue" => 0x409eff,
+        "teal" => 0x17a2b8,
+        "purple" => 0x9b7bff,
+        "amber" => 0xe6a23c,
+        "green" => 0x20a53a,
         _ => ACCENT,
     }
 }
@@ -138,7 +144,7 @@ fn card_shadow() -> Shadow {
         offset: Vec2::new(0.0, 4.0),
         blur: 12.0,
         spread: -2.0,
-        color: Color32::from_black_alpha(90),
+        color: Color32::from_black_alpha(26),
     }
 }
 
@@ -433,7 +439,7 @@ fn draw_card(
             );
             let (anchor, _) = ui.allocate_exact_size(Vec2::ZERO, egui::Sense::hover());
             ui.painter().text(
-                egui::pos2(r.right(), anchor.center().y),
+                egui::pos2(r.right() - 8.0, anchor.center().y),
                 Align2::RIGHT_CENTER,
                 info,
                 FontId::proportional(10.0),
@@ -667,20 +673,22 @@ impl eframe::App for CrateDockApp {
         let cached_count = self.cached_count();
         let done_count = self.done_count();
 
-        let mut visuals = egui::Visuals::dark();
+        let mut visuals = egui::Visuals::light();
         visuals.window_fill = c(BG);
         visuals.panel_fill = c(BG);
         visuals.extreme_bg_color = c(CARD);
         visuals.faint_bg_color = c(PANEL);
         visuals.widgets.noninteractive.bg_fill = c(CARD);
-        visuals.widgets.inactive.bg_fill = c(CARD);
-        visuals.widgets.hovered.bg_fill = mix(c(ACCENT), c(CARD), 0.75);
-        visuals.widgets.active.bg_fill = mix(c(ACCENT), c(CARD), 0.65);
+        visuals.widgets.inactive.bg_fill = c(PANEL);
+        visuals.widgets.hovered.bg_fill = mix(c(ACCENT), c(CARD), 0.9);
+        visuals.widgets.active.bg_fill = mix(c(ACCENT), c(CARD), 0.82);
+        visuals.widgets.noninteractive.fg_stroke.color = c(FG);
         visuals.widgets.inactive.fg_stroke.color = c(FG);
         visuals.widgets.hovered.fg_stroke.color = c(FG);
         visuals.widgets.active.fg_stroke.color = c(FG);
-        visuals.override_text_color = Some(c(FG));
-        visuals.selection.bg_fill = mix(c(ACCENT), c(CARD), 0.45);
+        // 不设置 override_text_color：侧栏深色底需要独立浅色文字
+        visuals.selection.bg_fill = mix(c(ACCENT), c(CARD), 0.72);
+        visuals.selection.stroke.color = c(ACCENT);
         ctx.set_visuals(visuals);
 
         let mut search = self.search.clone();
@@ -695,8 +703,8 @@ impl eframe::App for CrateDockApp {
             paint_gradient(
                 ui.painter(),
                 header_rect,
-                c(0x1e2a4d),
-                c(0x141b2c),
+                c(0xffffff),
+                c(0xf7f9fc),
                 Rounding::ZERO,
             );
             ui.painter().line_segment(
@@ -704,7 +712,7 @@ impl eframe::App for CrateDockApp {
                     egui::pos2(header_rect.left(), header_rect.bottom() - 0.5),
                     egui::pos2(header_rect.right(), header_rect.bottom() - 0.5),
                 ],
-                Stroke::new(1.0_f32, mix(c(ACCENT), c(PANEL), 0.55)),
+                Stroke::new(1.0_f32, c(BORDER)),
             );
 
             ui.allocate_new_ui(
@@ -744,19 +752,19 @@ impl eframe::App for CrateDockApp {
                             ui.painter().rect_filled(
                                 badge,
                                 Rounding::same(8.0),
-                                mix(c(ACCENT), c(PANEL), 0.62),
+                                mix(c(ACCENT), c(CARD), 0.86),
                             );
                             ui.painter().rect_stroke(
                                 badge,
                                 Rounding::same(8.0),
-                                Stroke::new(1.0_f32, mix(c(ACCENT), c(PANEL), 0.25)),
+                                Stroke::new(1.0_f32, mix(c(ACCENT), c(BORDER), 0.5)),
                             );
                             ui.painter().text(
                                 badge.center(),
                                 Align2::CENTER_CENTER,
-                                "v0.8",
+                                "v0.9",
                                 FontId::proportional(9.5),
-                                mix(c(ACCENT), c(FG), 0.45),
+                                c(ACCENT),
                             );
                         });
                         ui.label(
@@ -800,7 +808,7 @@ impl eframe::App for CrateDockApp {
                     .fill(if !self.offline {
                         c(ACCENT)
                     } else {
-                        c(CARD)
+                        mix(c(BG), c(PANEL), 0.3)
                     })
                     .rounding(Rounding::same(8.0))
                     .min_size(Vec2::new(88.0, 34.0));
@@ -815,7 +823,7 @@ impl eframe::App for CrateDockApp {
                     .fill(if self.offline {
                         c(ACCENT)
                     } else {
-                        c(CARD)
+                        mix(c(BG), c(PANEL), 0.3)
                     })
                     .rounding(Rounding::same(8.0))
                     .min_size(Vec2::new(88.0, 34.0));
@@ -881,7 +889,7 @@ impl eframe::App for CrateDockApp {
             let vault = self.vault.clone();
             ui.horizontal_top(|ui| {
                 Frame::none()
-                    .fill(c(PANEL))
+                    .fill(c(SIDEBAR))
                     .rounding(Rounding::same(12.0))
                     .inner_margin(Margin::symmetric(12.0, 12.0))
                     .show(ui, |ui| {
@@ -891,7 +899,7 @@ impl eframe::App for CrateDockApp {
                                 RichText::new("软件分类")
                                     .size(12.0)
                                     .strong()
-                                    .color(mix(c(MUTED), c(FG), 0.3)),
+                                    .color(c(ON_DARK_MUTED)),
                             );
                             ui.add_space(10.0);
                             for cat in &self.categories {
@@ -905,10 +913,14 @@ impl eframe::App for CrateDockApp {
                                 let btn = Button::new(
                                     RichText::new(label)
                                         .size(12.5)
-                                        .color(if selected { c(FG) } else { c(MUTED) }),
+                                        .color(if selected {
+                                            c(ON_DARK)
+                                        } else {
+                                            c(ON_DARK_MUTED)
+                                        }),
                                 )
                                 .fill(if selected {
-                                    mix(c(ACCENT), c(PANEL), 0.74)
+                                    mix(c(ACCENT), c(SIDEBAR_CARD), 0.62)
                                 } else {
                                     Color32::TRANSPARENT
                                 })
@@ -927,7 +939,11 @@ impl eframe::App for CrateDockApp {
                                     Align2::RIGHT_CENTER,
                                     count.to_string(),
                                     FontId::proportional(11.5),
-                                    if selected { c(FG) } else { c(MUTED) },
+                                    if selected {
+                                        c(ON_DARK)
+                                    } else {
+                                        c(ON_DARK_MUTED)
+                                    },
                                 );
                                 if selected {
                                     let bar = egui::Rect::from_min_size(
@@ -946,11 +962,11 @@ impl eframe::App for CrateDockApp {
                                 RichText::new("快捷入口")
                                     .size(11.0)
                                     .strong()
-                                    .color(mix(c(MUTED), c(FG), 0.3)),
+                                    .color(c(ON_DARK_MUTED)),
                             );
                             ui.add_space(6.0);
                             Frame::none()
-                                .fill(mix(c(ACCENT), c(PANEL), 0.90))
+                                .fill(c(SIDEBAR_CARD))
                                 .rounding(Rounding::same(10.0))
                                 .inner_margin(Margin::symmetric(10.0, 9.0))
                                 .show(ui, |ui| {
@@ -959,21 +975,21 @@ impl eframe::App for CrateDockApp {
                                             RichText::new("离线仓库")
                                                 .size(11.0)
                                                 .strong()
-                                                .color(c(FG)),
+                                                .color(c(ON_DARK)),
                                         );
                                         ui.add_space(4.0);
                                         ui.label(
                                             RichText::new("安装包缓存目录\n.cratedock/vault")
                                                 .size(9.5)
-                                                .color(c(MUTED)),
+                                                .color(c(ON_DARK_MUTED)),
                                         );
                                         ui.add_space(8.0);
                                         let open = Button::new(
                                             RichText::new("打开文件夹")
                                                 .size(10.5)
-                                                .color(c(FG)),
+                                                .color(c(ON_DARK)),
                                         )
-                                        .fill(mix(c(ACCENT), c(PANEL), 0.62))
+                                        .fill(mix(c(ACCENT), c(SIDEBAR), 0.5))
                                         .rounding(Rounding::same(7.0))
                                         .min_size(Vec2::new(ui.available_width(), 28.0));
                                         if ui.add(open).clicked() {
