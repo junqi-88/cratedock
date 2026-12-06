@@ -359,9 +359,12 @@ fn draw_card(
     let r = ui.max_rect();
 
     ui.vertical(|ui| {
-        // 顶部彩色细线
+        // 顶部彩色细线（两端内缩，贴合卡片圆角）
         ui.painter().rect_filled(
-            egui::Rect::from_min_size(r.left_top(), Vec2::new(r.width(), 2.0)),
+            egui::Rect::from_min_size(
+                r.left_top() + Vec2::new(5.0, 0.0),
+                Vec2::new(r.width() - 10.0, 2.0),
+            ),
             Rounding::same(2.0),
             accent,
         );
@@ -389,7 +392,11 @@ fn draw_card(
                 ui.add_space(1.0);
                 ui.label(RichText::new(&app.name).size(16.0).strong().color(c(FG)));
                 ui.add_space(2.0);
-                ui.label(RichText::new(&app.description).size(11.0).color(c(MUTED)));
+                ui.label(
+                    RichText::new(&app.description)
+                        .size(12.0)
+                        .color(mix(c(MUTED), c(FG), 0.22)),
+                );
             });
         });
 
@@ -413,27 +420,28 @@ fn draw_card(
                     10.5,
                 );
             }
-            let gap = (ui.available_width() - 36.0).max(4.0);
-            ui.add_space(gap);
-            ui.label(RichText::new("版本").size(10.5).color(c(MUTED)));
         });
-        ui.add_space(3.0);
+        ui.add_space(4.0);
 
-        // 版本下拉
+        // 版本下拉：标签与控件同行，避免右上角孤立文字
         let selected_label = app
             .version
             .get(*sel_idx)
             .map(|v| v.label.clone())
             .unwrap_or_default();
         let mut new_idx = *sel_idx;
-        egui::ComboBox::from_id_salt(format!("ver-{}", app.id))
-            .selected_text(RichText::new(selected_label).size(12.0))
-            .width(ui.available_width())
-            .show_ui(ui, |ui| {
-                for (i, v) in app.version.iter().enumerate() {
-                    ui.selectable_value(&mut new_idx, i, &v.label);
-                }
-            });
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("版本").size(10.5).color(c(MUTED)));
+            ui.add_space(6.0);
+            egui::ComboBox::from_id_salt(format!("ver-{}", app.id))
+                .selected_text(RichText::new(selected_label).size(12.0))
+                .width(ui.available_width())
+                .show_ui(ui, |ui| {
+                    for (i, v) in app.version.iter().enumerate() {
+                        ui.selectable_value(&mut new_idx, i, &v.label);
+                    }
+                });
+        });
         *sel_idx = new_idx;
 
         ui.add_space(8.0);
@@ -510,8 +518,8 @@ fn draw_card(
                 } else {
                     notes
                 })
-                .size(10.0)
-                .color(c(MUTED)),
+                .size(11.0)
+                .color(mix(c(MUTED), c(FG), 0.18)),
             );
         }
     });
@@ -627,7 +635,6 @@ impl eframe::App for CrateDockApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.drain_messages();
 
-        let screen_w = ctx.screen_rect().width();
         let total_count = self.apps.len();
         let cached_count = self.cached_count();
         let done_count = self.done_count();
@@ -695,34 +702,63 @@ impl eframe::App for CrateDockApp {
                     );
                     ui.add_space(12.0);
                     ui.vertical(|ui| {
-                        ui.add_space(3.0);
-                        ui.label(
-                            RichText::new("CrateDock")
-                                .size(20.0)
-                                .strong()
-                                .color(c(FG)),
-                        );
+                        ui.add_space(2.0);
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                RichText::new("CrateDock")
+                                    .size(20.0)
+                                    .strong()
+                                    .color(c(FG)),
+                            );
+                            ui.add_space(7.0);
+                            let (badge, _) =
+                                ui.allocate_exact_size(Vec2::new(40.0, 17.0), egui::Sense::hover());
+                            ui.painter().rect_filled(
+                                badge,
+                                Rounding::same(8.0),
+                                mix(c(ACCENT), c(PANEL), 0.62),
+                            );
+                            ui.painter().rect_stroke(
+                                badge,
+                                Rounding::same(8.0),
+                                Stroke::new(1.0_f32, mix(c(ACCENT), c(PANEL), 0.25)),
+                            );
+                            ui.painter().text(
+                                badge.center(),
+                                Align2::CENTER_CENTER,
+                                "v0.7",
+                                FontId::proportional(9.5),
+                                mix(c(ACCENT), c(FG), 0.45),
+                            );
+                        });
                         ui.label(
                             RichText::new("工具坞  ·  一键下载与校验")
                                 .size(11.0)
                                 .color(c(MUTED)),
                         );
-                        ui.add_space(2.0);
-                        ui.label(
-                            RichText::new("v0.6")
-                                .size(9.5)
-                                .color(mix(c(ACCENT), c(PANEL), 0.25)),
-                        );
                     });
 
-                    let spacer = (ui.available_width() - 480.0).max(12.0);
+                    let spacer = (ui.available_width() - 500.0).max(12.0);
                     ui.add_space(spacer);
 
-                    // 搜索
+                    // 搜索：放大镜图标 + 输入框
+                    let (lens, _) =
+                        ui.allocate_exact_size(Vec2::splat(15.0), egui::Sense::hover());
+                    let lc = lens.center();
+                    ui.painter().circle_stroke(
+                        lc - Vec2::new(1.0, 1.0),
+                        4.5,
+                        Stroke::new(1.4_f32, c(MUTED)),
+                    );
+                    ui.painter().line_segment(
+                        [lc + Vec2::new(2.0, 2.0), lc + Vec2::new(5.0, 5.0)],
+                        Stroke::new(1.4_f32, c(MUTED)),
+                    );
+                    ui.add_space(5.0);
                     ui.add(
                         TextEdit::singleline(&mut search)
                             .hint_text("搜索软件…")
-                            .desired_width(220.0),
+                            .desired_width(240.0),
                     );
                     ui.add_space(10.0);
 
@@ -770,13 +806,13 @@ impl eframe::App for CrateDockApp {
                     ("安装完成", done_count.to_string(), c(ACCENT2)),
                 ];
                 let gap = 12.0;
-                let w = (screen_w - gap * 2.0) / 3.0;
+                let w = (ui.available_width() - gap * 2.0) / 3.0;
                 for (i, (label, value, color)) in metrics.iter().enumerate() {
                     if i > 0 {
                         ui.add_space(gap);
                     }
                     let (rect, _) =
-                        ui.allocate_exact_size(Vec2::new(w, 56.0), egui::Sense::hover());
+                        ui.allocate_exact_size(Vec2::new(w, 60.0), egui::Sense::hover());
                     ui.painter()
                         .rect_filled(rect, Rounding::same(12.0), c(CARD));
                     ui.painter().rect_stroke(
@@ -795,18 +831,18 @@ impl eframe::App for CrateDockApp {
                     // 用绘制接口直接写文字，避免 allocate_new_ui 影响父布局游标
                     let cy = rect.center().y;
                     ui.painter().text(
-                        egui::pos2(rect.left() + 18.0, cy),
+                        egui::pos2(rect.left() + 20.0, cy),
                         Align2::LEFT_CENTER,
                         value.as_str(),
-                        FontId::proportional(20.0),
+                        FontId::proportional(22.0),
                         *color,
                     );
                     ui.painter().text(
-                        egui::pos2(rect.left() + 62.0, cy),
+                        egui::pos2(rect.left() + 64.0, cy),
                         Align2::LEFT_CENTER,
                         *label,
-                        FontId::proportional(11.5),
-                        c(MUTED),
+                        FontId::proportional(12.0),
+                        mix(c(MUTED), c(FG), 0.25),
                     );
                 }
             });
@@ -824,9 +860,9 @@ impl eframe::App for CrateDockApp {
                             ui.set_width(180.0);
                             ui.label(
                                 RichText::new("软件分类")
-                                    .size(11.0)
+                                    .size(12.0)
                                     .strong()
-                                    .color(c(MUTED)),
+                                    .color(mix(c(MUTED), c(FG), 0.3)),
                             );
                             ui.add_space(10.0);
                             for cat in &self.categories {
@@ -836,7 +872,7 @@ impl eframe::App for CrateDockApp {
                                 } else {
                                     self.apps.iter().filter(|a| &a.category == cat).count()
                                 };
-                                let label = format!("      {}   {}", cat, count);
+                                let label = format!("      {}", cat);
                                 let btn = Button::new(
                                     RichText::new(label)
                                         .size(12.5)
@@ -857,6 +893,13 @@ impl eframe::App for CrateDockApp {
                                 );
                                 ui.painter()
                                     .rect_filled(dot, Rounding::same(3.0), c(category_color(cat)));
+                                ui.painter().text(
+                                    egui::pos2(resp.rect.right() - 12.0, resp.rect.center().y),
+                                    Align2::RIGHT_CENTER,
+                                    count.to_string(),
+                                    FontId::proportional(11.5),
+                                    if selected { c(FG) } else { c(MUTED) },
+                                );
                                 if selected {
                                     let bar = egui::Rect::from_min_size(
                                         resp.rect.left_top(),
@@ -896,7 +939,7 @@ impl eframe::App for CrateDockApp {
                                         )
                                         .fill(mix(c(ACCENT), c(PANEL), 0.62))
                                         .rounding(Rounding::same(7.0))
-                                        .min_size(Vec2::new(152.0, 26.0));
+                                        .min_size(Vec2::new(ui.available_width(), 28.0));
                                         if ui.add(open).clicked() {
                                             let _ = std::process::Command::new("explorer")
                                                 .arg(&vault)
@@ -997,7 +1040,7 @@ impl eframe::App for CrateDockApp {
 
                                         // 右列信息卡：填充空白并提供快捷入口
                                         if col == 1 {
-                                            ui.add_space(2.0);
+                                            ui.add_space(10.0);
                                             Frame::none()
                                                 .fill(mix(c(ACCENT), c(CARD), 0.93))
                                                 .stroke(Stroke::new(
@@ -1009,12 +1052,31 @@ impl eframe::App for CrateDockApp {
                                                 .show(ui, |ui| {
                                                     ui.vertical(|ui| {
                                                         ui.set_width(ui.available_width());
-                                                        ui.label(
-                                                            RichText::new("快速上手")
-                                                                .size(14.0)
-                                                                .strong()
-                                                                .color(c(FG)),
-                                                        );
+                                                        ui.horizontal(|ui| {
+                                                            let (mark, _) = ui.allocate_exact_size(
+                                                                Vec2::splat(18.0),
+                                                                egui::Sense::hover(),
+                                                            );
+                                                            ui.painter().circle_filled(
+                                                                mark.center(),
+                                                                9.0,
+                                                                mix(c(ACCENT), c(CARD), 0.35),
+                                                            );
+                                                            ui.painter().text(
+                                                                mark.center(),
+                                                                Align2::CENTER_CENTER,
+                                                                "i",
+                                                                FontId::proportional(12.0),
+                                                                c(FG),
+                                                            );
+                                                            ui.add_space(7.0);
+                                                            ui.label(
+                                                                RichText::new("快速上手")
+                                                                    .size(14.0)
+                                                                    .strong()
+                                                                    .color(c(FG)),
+                                                            );
+                                                        });
                                                         ui.add_space(10.0);
                                                         for (n, text) in [
                                                             ("1", "选择软件与版本"),
@@ -1042,8 +1104,8 @@ impl eframe::App for CrateDockApp {
                                                                 ui.add_space(8.0);
                                                                 ui.label(
                                                                     RichText::new(text)
-                                                                        .size(11.5)
-                                                                        .color(c(MUTED)),
+                                                                        .size(12.0)
+                                                                        .color(mix(c(MUTED), c(FG), 0.2)),
                                                                 );
                                                             });
                                                             ui.add_space(7.0);
@@ -1057,7 +1119,7 @@ impl eframe::App for CrateDockApp {
                                                         )
                                                         .fill(c(ACCENT))
                                                         .rounding(Rounding::same(8.0))
-                                                        .min_size(Vec2::new(126.0, 30.0));
+                                                        .min_size(Vec2::new(152.0, 32.0));
                                                         if ui.add(open).clicked() {
                                                             let _ = std::process::Command::new(
                                                                 "explorer",
@@ -1070,6 +1132,35 @@ impl eframe::App for CrateDockApp {
                                         }
                                     });
                                 }
+                            });
+
+                            // 列表底部安全提示，填充空白并说明校验机制
+                            ui.add_space(8.0);
+                            ui.horizontal(|ui| {
+                                let (shield, _) =
+                                    ui.allocate_exact_size(Vec2::splat(14.0), egui::Sense::hover());
+                                let sc = shield.center();
+                                ui.painter().circle_filled(
+                                    sc,
+                                    6.5,
+                                    mix(c(GREEN), c(CARD), 0.78),
+                                );
+                                ui.painter().line_segment(
+                                    [sc + Vec2::new(-3.0, 0.0), sc + Vec2::new(-1.0, 2.5)],
+                                    Stroke::new(1.2_f32, c(FG)),
+                                );
+                                ui.painter().line_segment(
+                                    [sc + Vec2::new(-1.0, 2.5), sc + Vec2::new(3.5, -2.5)],
+                                    Stroke::new(1.2_f32, c(FG)),
+                                );
+                                ui.add_space(6.0);
+                                ui.label(
+                                    RichText::new(
+                                        "安全提示：安装包下载后自动校验 SHA-256，校验不通过不会执行安装",
+                                    )
+                                    .size(10.5)
+                                    .color(mix(c(MUTED), c(FG), 0.12)),
+                                );
                             });
                         });
                     });
@@ -1097,9 +1188,31 @@ impl eframe::App for CrateDockApp {
                         .size(11.0)
                         .color(c(MUTED)),
                 );
-                let gap = (ui.available_width() - 360.0).max(4.0);
+                let gap = (ui.available_width() - 370.0).max(4.0);
                 ui.add_space(gap);
-                ui.label(RichText::new(&self.footer).size(11.0).color(c(MUTED)));
+                // 小文件夹图标，标注右侧路径含义
+                let (icon, _) =
+                    ui.allocate_exact_size(Vec2::new(13.0, 10.0), egui::Sense::hover());
+                let ir = icon.shrink(1.0);
+                ui.painter().rect_stroke(
+                    ir,
+                    Rounding::same(2.0),
+                    Stroke::new(1.0_f32, c(MUTED)),
+                );
+                ui.painter().rect_filled(
+                    egui::Rect::from_min_size(
+                        ir.left_top() + Vec2::new(1.0, 0.0),
+                        Vec2::new(4.0, 2.0),
+                    ),
+                    Rounding::same(1.0),
+                    c(MUTED),
+                );
+                ui.add_space(5.0);
+                ui.label(
+                    RichText::new(&self.footer)
+                        .size(11.0)
+                        .color(mix(c(MUTED), c(FG), 0.18)),
+                );
             });
         });
 
