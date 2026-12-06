@@ -366,7 +366,7 @@ fn draw_card(
                 Vec2::new(r.width() - 10.0, 2.0),
             ),
             Rounding::same(2.0),
-            accent,
+            if stage == "done" { c(GREEN) } else { accent },
         );
         ui.add_space(2.0);
 
@@ -420,6 +420,29 @@ fn draw_card(
                     10.5,
                 );
             }
+            // 右侧版本数量与校验状态：零尺寸锚点保证不影响布局
+            let verified = app
+                .version
+                .get(*sel_idx)
+                .map(|v| !v.sha256.trim().is_empty())
+                .unwrap_or(false);
+            let info = format!(
+                "{} 个版本 · {}",
+                app.version.len(),
+                if verified { "SHA-256 已配置" } else { "无校验值" }
+            );
+            let (anchor, _) = ui.allocate_exact_size(Vec2::ZERO, egui::Sense::hover());
+            ui.painter().text(
+                egui::pos2(r.right(), anchor.center().y),
+                Align2::RIGHT_CENTER,
+                info,
+                FontId::proportional(10.0),
+                if verified {
+                    mix(c(GREEN), c(MUTED), 0.45)
+                } else {
+                    c(MUTED)
+                },
+            );
         });
         ui.add_space(4.0);
 
@@ -635,6 +658,11 @@ impl eframe::App for CrateDockApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.drain_messages();
 
+        // Ctrl+F 聚焦搜索框
+        if ctx.input(|i| i.key_pressed(egui::Key::F) && i.modifiers.ctrl) {
+            ctx.memory_mut(|m| m.request_focus(egui::Id::new("cratedock_search")));
+        }
+
         let total_count = self.apps.len();
         let cached_count = self.cached_count();
         let done_count = self.done_count();
@@ -726,7 +754,7 @@ impl eframe::App for CrateDockApp {
                             ui.painter().text(
                                 badge.center(),
                                 Align2::CENTER_CENTER,
-                                "v0.7",
+                                "v0.8",
                                 FontId::proportional(9.5),
                                 mix(c(ACCENT), c(FG), 0.45),
                             );
@@ -757,7 +785,8 @@ impl eframe::App for CrateDockApp {
                     ui.add_space(5.0);
                     ui.add(
                         TextEdit::singleline(&mut search)
-                            .hint_text("搜索软件…")
+                            .id(egui::Id::new("cratedock_search"))
+                            .hint_text("搜索软件…  Ctrl+F")
                             .desired_width(240.0),
                     );
                     ui.add_space(10.0);
@@ -912,7 +941,14 @@ impl eframe::App for CrateDockApp {
                             }
                             ui.add_space(12.0);
                             ui.separator();
-                            ui.add_space(10.0);
+                            ui.add_space(8.0);
+                            ui.label(
+                                RichText::new("快捷入口")
+                                    .size(11.0)
+                                    .strong()
+                                    .color(mix(c(MUTED), c(FG), 0.3)),
+                            );
+                            ui.add_space(6.0);
                             Frame::none()
                                 .fill(mix(c(ACCENT), c(PANEL), 0.90))
                                 .rounding(Rounding::same(10.0))
@@ -973,17 +1009,46 @@ impl eframe::App for CrateDockApp {
                                 .collect();
 
                             if list.is_empty() {
-                                ui.add_space(80.0);
+                                ui.add_space(56.0);
                                 ui.vertical_centered(|ui| {
+                                    let (art, _) = ui.allocate_exact_size(
+                                        Vec2::new(96.0, 80.0),
+                                        egui::Sense::hover(),
+                                    );
+                                    ui.painter().rect_filled(
+                                        art,
+                                        Rounding::same(18.0),
+                                        mix(c(CARD), c(PANEL), 0.35),
+                                    );
+                                    ui.painter().rect_stroke(
+                                        art,
+                                        Rounding::same(18.0),
+                                        Stroke::new(1.0_f32, c(BORDER)),
+                                    );
+                                    let cc = art.center() - Vec2::new(4.0, 4.0);
+                                    ui.painter().circle_stroke(
+                                        cc,
+                                        14.0,
+                                        Stroke::new(2.0_f32, mix(c(ACCENT), c(FG), 0.2)),
+                                    );
+                                    ui.painter().line_segment(
+                                        [
+                                            cc + Vec2::new(10.0, 10.0),
+                                            cc + Vec2::new(19.0, 19.0),
+                                        ],
+                                        Stroke::new(2.0_f32, mix(c(ACCENT), c(FG), 0.2)),
+                                    );
+                                    ui.add_space(14.0);
                                     ui.label(
                                         RichText::new("没有匹配的软件")
-                                            .size(14.0)
-                                            .color(c(MUTED)),
+                                            .size(15.0)
+                                            .strong()
+                                            .color(c(FG)),
                                     );
                                     ui.add_space(6.0);
                                     ui.label(
                                         RichText::new("试试其他关键词或分类")
-                                            .size(10.0)
+                                            .size(11.0)
                                             .color(c(MUTED)),
                                     );
                                 });
@@ -1011,9 +1076,17 @@ impl eframe::App for CrateDockApp {
                                             let offline = self.offline;
                                             let cached = self.is_cached(app, sel);
 
+                                            let is_done = st.1 == "done";
                                             let card = Frame::none()
-                                                .fill(c(CARD))
-                                                .stroke(Stroke::new(1.0_f32, c(BORDER)))
+                                                .fill(if is_done {
+                                                    mix(c(GREEN), c(CARD), 0.95)
+                                                } else {
+                                                    c(CARD)
+                                                })
+                                                .stroke(Stroke::new(
+                                                    if is_done { 1.5_f32 } else { 1.0_f32 },
+                                                    if is_done { c(GREEN) } else { c(BORDER) },
+                                                ))
                                                 .shadow(card_shadow())
                                                 .rounding(Rounding::same(14.0))
                                                 .inner_margin(Margin::same(12.0))
