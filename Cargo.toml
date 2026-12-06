@@ -1,0 +1,20 @@
+[package]
+name = "cratedock"
+version = "0.1.0"
+edition = "2021"
+description = "CrateDock（工具坞）—— Windows 软件离线/在线一键下载安装工具"
+license = "MIT"
+repository = "https://github.com/junqi-88/cratedock"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+reqwest = { version = "0.12", features = ["json", "stream"] }
+sha2 = "0.10"
+indicatif = "0.17"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+anyhow = "1"
+dirs = "5"
