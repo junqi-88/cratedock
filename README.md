@@ -3,12 +3,13 @@
 Rust 编写的 Windows 软件一键下载安装工具，支持在线下载、离线包管理、静默安装。
 
 - GitHub: https://github.com/junqi-88/cratedock
-- 版本: 0.3.0
+- 版本: 0.4.0（界面美化 · 无 CMD 控制台窗口）
 
 ## 快速开始（原生桌面版，推荐）
 
 进入 `dist3/` 目录，双击 **`cratedock-gui.exe`** —— 这是真正的 Windows 桌面程序，
-不依赖浏览器、不需要 WebView2、不需要命令行。
+不依赖浏览器、不需要 WebView2。v0.4 起编译为 Windows GUI 子系统，
+双击运行不会再弹出 CMD 黑色命令窗口。
 
 > 为什么改成原生版：早期 Tauri 桌面版在当前环境因 WebView2 初始化卡死而白屏，
 > 浏览器模式（dist2）虽能用但要走浏览器。v0.3 用 Rust + eframe/egui 重写，
@@ -19,6 +20,8 @@ Rust 编写的 Windows 软件一键下载安装工具，支持在线下载、离
 ## 功能
 
 - 5 款软件一键下载安装：VMware Workstation（17.6.4 / 26H1 可选）、Xshell 8 免费版、WinSCP 6.7.1（含 SourceForge 镜像）、Navicat Premium Lite 18/17、Notepad++ 8.3.3
+- 深蓝渐变顶栏 + 双列卡片界面，分类侧栏带数量角标
+- 顶部关键词搜索（名称 / 描述 / 分类）
 - 左侧分类筛选（虚拟机 / 终端 / 文件传输 / 数据库 / 编辑器）
 - 版本下拉选择
 - 下载进度实时显示、SHA-256 校验（Notepad++ 8.3.3 有校验值）
@@ -44,8 +47,11 @@ Rust 编写的 Windows 软件一键下载安装工具，支持在线下载、离
 需要 Rust + MinGW-w64（Windows GNU 工具链）：
 
 ```bash
+# Git Bash 下先准备 GNU 工具链（按本机实际路径调整）
+export PATH="/c/Users/Administrator/WorkBuddy/2026-12-06-20-50-16/mingw64/bin:/c/Users/Administrator/.cargo/bin:$PATH"
+export RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu
 cd gui && cargo build --release
-# 产物: gui/target/release/cratedock-gui.exe（约 20MB）
+# 产物: gui/target/release/cratedock-gui.exe（约 20MB，Windows GUI 子系统）
 ```
 
 编译环境备忘：本机用 `stable-x86_64-pc-windows-gnu` 工具链 + winlibs MinGW-w64，

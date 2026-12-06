@@ -1,8 +1,8 @@
-CrateDock 工具坞 v0.3（原生桌面版）
+CrateDock 工具坞 v0.4（原生桌面版 · 界面美化）
 
 【启动】
-双击 cratedock-gui.exe 即可。这是一个真正的 Windows 桌面程序，
-不依赖浏览器、不需要 WebView2、不需要命令行。
+双击 cratedock-gui.exe 即可。程序已编译为 Windows 图形子系统（GUI），
+不会弹出 CMD 黑色命令窗口；也不依赖浏览器或 WebView2。
 
 【目录结构】
 cratedock-gui.exe    主程序（20MB）
@@ -12,9 +12,11 @@ manifest\apps.toml    软件清单（5 个软件的版本、下载链接、校�
 【功能】
 - 在线下载：从清单配置的官方/可信源下载安装包，校验 SHA-256 后静默安装
 - 离线仓库：只安装已缓存到 ~/.cratedock/vault\ 的安装包
-- 分类筛选：左侧按虚拟机/终端/文件传输/数据库/编辑器筛选
+- 分类筛选：左侧按虚拟机/终端/文件传输/数据库/编辑器筛选，带数量角标
+- 关键词搜索：顶部搜索框按名称/描述/分类即时过滤
 - 版本选择：每个软件可切换版本（如 VMware 17 末版 / 26H1 最新版）
 - 实时进度：下载百分比和安装状态在卡片上实时刷新
+- 新界面：深蓝渐变顶栏、双列软件卡片、状态标签与柔和阴影
 
 【下载缓存位置】
 C:\Users\Administrator\.cratedock\vault\
@@ -28,5 +30,6 @@ C:\Users\Administrator\.cratedock\vault\
 
 【技术说明】
 本版本用 Rust + eframe/egui 编写，界面由原生窗口直接绘制。
+源码 main.rs 顶部带 windows_subsystem = "windows" 声明，因此不会创建控制台窗口。
 早期版本用 Tauri + WebView2，但在部分环境 WebView2 初始化卡死导致白屏，
 故改用不依赖 WebView2 的方案。源码见 gui\src\main.rs。

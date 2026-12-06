@@ -10,3 +10,4 @@ dist2/*.exe
 dist3/*.exe
 *.log
 *.bmp
+/src-tauri/gen/
