@@ -3,34 +3,29 @@
 Rust 编写的 Windows 软件一键下载安装工具，支持在线下载、离线包管理、静默安装。
 
 - GitHub: https://github.com/junqi-88/cratedock
-- 版本: 0.2.0
+- 版本: 0.3.0
 
-## 快速开始（推荐：浏览器模式）
+## 快速开始（原生桌面版，推荐）
 
-进入 `dist2/` 目录，双击 **`启动 CrateDock.bat`**，浏览器会自动打开界面。
+进入 `dist3/` 目录，双击 **`cratedock-gui.exe`** —— 这是真正的 Windows 桌面程序，
+不依赖浏览器、不需要 WebView2、不需要命令行。
 
-> 为什么用浏览器模式：Tauri 桌面版在当前环境因 WebView2 初始化卡住会白屏，
-> 因此改用「本地 HTTP 服务 + 系统浏览器」架构，界面由 Edge/Chrome 渲染，
-> 功能完全一致且更稳定。Tauri 代码保留在 `src-tauri/` 作为备选方案。
+> 为什么改成原生版：早期 Tauri 桌面版在当前环境因 WebView2 初始化卡死而白屏，
+> 浏览器模式（dist2）虽能用但要走浏览器。v0.3 用 Rust + eframe/egui 重写，
+> 界面由原生窗口直接绘制，彻底绕开 WebView2，是真正开箱即用的 exe。
 
-手动启动：
-
-```bash
-cd dist2
-cratedock-server.exe
-# 浏览器打开 http://127.0.0.1:47821/
-```
-
-停止服务：关闭运行 `cratedock-server.exe` 的窗口即可。
+注意：`manifest/` 文件夹必须与 exe 放在同一目录。
 
 ## 功能
 
-- 5 款软件一键下载安装：VMware Workstation（17.6.4 / 26H1 可选）、Xshell 8 免费版、WinSCP 6.7.1、Navicat Premium Lite 18/17、Notepad++ 8.3.3
+- 5 款软件一键下载安装：VMware Workstation（17.6.4 / 26H1 可选）、Xshell 8 免费版、WinSCP 6.7.1（含 SourceForge 镜像）、Navicat Premium Lite 18/17、Notepad++ 8.3.3
+- 左侧分类筛选（虚拟机 / 终端 / 文件传输 / 数据库 / 编辑器）
 - 版本下拉选择
-- 下载进度实时显示、SHA-256 校验
+- 下载进度实时显示、SHA-256 校验（Notepad++ 8.3.3 有校验值）
 - 静默安装（自动调用安装程序参数）
 - 离线包仓库：`~/.cratedock/vault/`
-- 在线/离线模式切换（界面）
+- 在线 / 离线模式切换
+- 自动加载系统中文字体（微软雅黑 / 黑体）
 
 ## 软件清单
 
@@ -38,21 +33,20 @@ cratedock-server.exe
 
 ## 源码结构
 
-- `server/` — 浏览器模式的 Rust 后端（HTTP 服务 + 下载引擎 + 校验 + 静默安装），零额外 Web 框架依赖
-- `ui/index.html` — 前端界面（fetch 调用后端 API）
-- `src-tauri/` — Tauri 桌面版代码（备选，当前环境 WebView2 白屏）
+- `gui/` — **主力**：原生桌面版（eframe/egui + 下载引擎 + 校验 + 静默安装）
+- `server/` + `ui/` — 浏览器模式（备选，本地 HTTP 服务 + fetch 前端）
+- `src-tauri/` — Tauri 桌面版（备选，当前环境 WebView2 白屏）
 - `manifest/apps.toml` — 软件清单
-- `dist2/` — 浏览器模式交付目录（开箱即用）
+- `dist3/` — 原生桌面版交付目录（开箱即用）
 
 ## 从源码编译
 
 需要 Rust + MinGW-w64（Windows GNU 工具链）：
 
 ```bash
-# 编译浏览器模式后端
-cd server && cargo build --release
-# 产物: server/target/release/cratedock-server.exe
+cd gui && cargo build --release
+# 产物: gui/target/release/cratedock-gui.exe（约 20MB）
 ```
 
 编译环境备忘：本机用 `stable-x86_64-pc-windows-gnu` 工具链 + winlibs MinGW-w64，
-Cargo 镜像 rsproxy.cn。
+Cargo 镜像 rsproxy.cn。egui 依赖系统 OpenGL（MinGW 自带），无需 WebView2 运行时。

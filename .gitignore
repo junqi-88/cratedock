@@ -7,5 +7,6 @@ Cargo.lock
 dist/*.exe
 dist/*.dll
 dist2/*.exe
+dist3/*.exe
 *.log
 *.bmp

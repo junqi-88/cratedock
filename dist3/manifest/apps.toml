@@ -1,0 +1,114 @@
+# CrateDock 软件清单
+# 每个软件可有多个版本，latest 标记默认选择项
+
+[[app]]
+id = "vmware"
+name = "VMware Workstation"
+category = "虚拟机"
+icon = "VM"
+color = "blue"
+description = "桌面虚拟化，17 末版与最新版可选"
+
+[[app.version]]
+label = "17.6.4（17 系列末版）"
+version = "17.6.4"
+latest = false
+url = "https://github.com/201853910/VMwareWorkstation/releases/download/17.0/VMware-workstation-full-17.6.4-24832109.exe"
+sha256 = ""
+install_args = ["/S", "/V\" /qn EULAS_AGREED=1\""]
+notes = "第三方 GitHub Release，免登录。官方需 Broadcom 账号。"
+
+[[app.version]]
+label = "26H1（最新版）"
+version = "26H1"
+latest = true
+url = "https://github.com/201853910/VMwareWorkstation/releases/download/26H1/VMware-Workstation-Full-26H1-25388281.exe"
+sha256 = ""
+install_args = ["/S", "/V\" /qn EULAS_AGREED=1\""]
+notes = "第三方 GitHub Release，免登录。自 2024-11 起个人/商用免费。"
+
+[[app]]
+id = "xshell"
+name = "Xshell"
+category = "终端"
+icon = "XS"
+color = "teal"
+description = "SSH 终端，家庭/教育免费版"
+
+[[app.version]]
+label = "8 免费版（家庭/教育）"
+version = "8.0.0120p"
+latest = true
+url = "https://cdn.netsarang.net/v8/Xshell-latest-p"
+sha256 = ""
+install_args = ["/S"]
+notes = "NetSarang 官方免费版直链（p 后缀=个人/教育），仅限非商业用途。"
+
+[[app]]
+id = "winscp"
+name = "WinSCP"
+category = "文件传输"
+icon = "WS"
+color = "purple"
+description = "SFTP/FTP 客户端，官方最新版"
+
+[[app.version]]
+label = "6.7.1（最新版）"
+version = "6.7.1"
+latest = true
+url = "https://winscp.net/download/WinSCP-6.7.1-Setup.exe/download"
+sha256 = ""
+install_args = ["/S"]
+notes = "官方直链。国内可能超时，失败时可切 SourceForge 镜像。"
+
+[[app.version]]
+label = "6.7.1（SourceForge 镜像）"
+version = "6.7.1-mirror"
+latest = false
+url = "https://downloads.sourceforge.net/project/winscp/WinSCP/6.7.1/WinSCP-6.7.1-Setup.exe"
+sha256 = ""
+install_args = ["/S"]
+notes = "官方 SourceForge 镜像，国内访问通常更稳。"
+
+[[app]]
+id = "navicat"
+name = "Navicat Premium Lite"
+category = "数据库"
+icon = "NV"
+color = "amber"
+description = "数据库管理，官方免费版（每机构限 5 用户）"
+
+[[app.version]]
+label = "18 Lite（官方免费版）"
+version = "18"
+latest = true
+url = "https://dn.navicat.com/download/navicat18-premium-lite-en-x64.exe"
+sha256 = ""
+install_args = ["/S"]
+notes = "官方免费版直链。国内访问 navicat.com 可能超时，可手动下载后放入离线仓库。"
+
+[[app.version]]
+label = "17 Lite（官方免费版）"
+version = "17"
+latest = false
+url = "https://dn.navicat.com/download/navicat17-premium-lite-en-x64.exe"
+sha256 = ""
+install_args = ["/S"]
+notes = "官方免费版直链（旧版）。"
+
+[[app]]
+id = "notepadpp"
+name = "Notepad++"
+category = "编辑器"
+icon = "NP"
+color = "green"
+description = "代码编辑器，指定版本 8.3.3"
+
+[[app.version]]
+label = "8.3.3（x64）"
+version = "8.3.3"
+latest = true
+url = "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.3.3/npp.8.3.3.Installer.x64.exe"
+sha256 = "47fe48b55e7f22af62598543a1d5ba69b5aa0d3e6589b66b9360f009351165a0"
+install_args = ["/S"]
+notes = "官方 GitHub Release。注意：该 x64 链接实际返回 32 位安装器（上游历史问题），SHA-256 按实测值校验。"
